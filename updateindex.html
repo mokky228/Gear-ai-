@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<title>AI ตรวจสอบรูปภาพ</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest/dist/teachablemachine-image.min.js"></script>
+
+<style>
+body {
+  font-family: "Segoe UI", sans-serif;
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  min-height: 100vh;
+  margin: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.card {
+  background: white;
+  padding: 25px;
+  border-radius: 16px;
+  width: 340px;
+  text-align: center;
+  box-shadow: 0 20px 40px rgba(0,0,0,0.25);
+}
+
+h1 {
+  margin-top: 0;
+}
+
+input[type="file"] {
+  margin: 15px 0;
+}
+
+img {
+  max-width: 100%;
+  border-radius: 10px;
+  display: none;
+  margin-top: 10px;
+}
+
+#status {
+  margin-top: 10px;
+  font-weight: bold;
+  color: #555;
+}
+
+#result {
+  margin-top: 12px;
+  padding: 10px;
+  background: #f1f3f8;
+  border-radius: 8px;
+  font-size: 18px;
+  display: none;
+}
+</style>
+</head>
+
+<body>
+
+<div class="card">
+  <h1>🖼️ AI ตรวจสอบอุปกรณ์งานช่าง</h1>
+
+  <div id="status">กำลังโหลดโมเดล…</div>
+
+  <input type="file" accept="image/*" onchange="handleImage(event)" disabled>
+
+  <img id="preview">
+
+  <div id="result"></div>
+</div>
+
+<script>
+const MODEL_URL = "https://teachablemachine.withgoogle.com/models/Xbp0x1Gkn/";
+let model;
+
+// โหลดโมเดลอัตโนมัติทันที
+window.onload = async () => {
+  model = await tmImage.load(
+    MODEL_URL + "model.json",
+    MODEL_URL + "metadata.json"
+  );
+  document.getElementById("status").innerText = "✅ โมเดลพร้อมใช้งาน";
+  document.querySelector('input[type="file"]').disabled = false;
+};
+
+async function handleImage(event) {
+  const img = document.getElementById("preview");
+  const resultBox = document.getElementById("result");
+
+  img.src = URL.createObjectURL(event.target.files[0]);
+  img.style.display = "block";
+
+  document.getElementById("status").innerText = "🔍 กำลังตรวจสอบ...";
+  resultBox.style.display = "none";
+
+  img.onload = async () => {
+    const predictions = await model.predict(img);
+
+    // หา class ที่คะแนนสูงสุด
+    let best = predictions[0];
+    predictions.forEach(p => {
+      if (p.probability > best.probability) best = p;
+    });
+
+    resultBox.innerHTML =
+      `ผลลัพธ์: <b>${best.className}</b><br>
+       ความมั่นใจ: ${(best.probability * 100).toFixed(1)}%`;
+
+    resultBox.style.display = "block";
+    document.getElementById("status").innerText = "✔ ตรวจสอบเสร็จแล้ว";
+  };
+}
+</script>
+
+</body>
+</html>
